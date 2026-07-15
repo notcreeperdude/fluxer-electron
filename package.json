@@ -1,0 +1,40 @@
+{
+  "name": "fluxer-shell",
+  "version": "1.0.0",
+  "description": "Minimal Electron desktop shell for a self-hosted Fluxer instance",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64"
+  },
+  "devDependencies": {
+    "electron": "^41.2.2",
+    "electron-builder": "^26.9.0"
+  },
+  "build": {
+    "appId": "uk.bbdrive.fluxer-shell",
+    "productName": "Fluxer",
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Network"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "files": [
+      "main.js",
+      "setup.html",
+      "setup-preload.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    }
+  }
+}
