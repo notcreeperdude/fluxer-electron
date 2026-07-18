@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json');
+const ICON_PATH = path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
 
 let mainWindow;
 let setupWindow;
@@ -23,9 +24,6 @@ function saveConfig(config) {
 }
 
 function getServerUrl() {
-  // An env var lets you override without touching the saved config,
-  // handy for testing. Otherwise fall back to whatever was saved from
-  // the setup screen on a previous run.
   if (process.env.FLUXER_URL) return process.env.FLUXER_URL;
   const config = loadConfig();
   return config.serverUrl || null;
@@ -40,6 +38,10 @@ function isValidUrl(value) {
   }
 }
 
+function getIconPath() {
+  return fs.existsSync(ICON_PATH) ? ICON_PATH : undefined;
+}
+
 // ---------- Setup window (asks for a server URL on first run) ----------
 
 function createSetupWindow() {
@@ -50,6 +52,7 @@ function createSetupWindow() {
     title: 'Fluxer - Setup',
     backgroundColor: '#1e1f22',
     autoHideMenuBar: true,
+    icon: getIconPath(),
     webPreferences: {
       preload: path.join(__dirname, 'setup-preload.js'),
       contextIsolation: true,
@@ -69,7 +72,7 @@ ipcMain.handle('save-server-url', (event, url) => {
     return { ok: false, error: 'Enter a full URL, e.g. https://your-server.example' };
   }
   const config = loadConfig();
-  config.serverUrl = url.replace(/\/+$/, ''); // strip trailing slash
+  config.serverUrl = url.replace(/\/+$/, '');
   saveConfig(config);
 
   if (setupWindow) {
@@ -90,6 +93,7 @@ function createMainWindow(serverUrl) {
     title: 'Fluxer',
     backgroundColor: '#1e1f22',
     autoHideMenuBar: true,
+    icon: getIconPath(),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -99,20 +103,12 @@ function createMainWindow(serverUrl) {
     },
   });
 
-  // Present as a normal desktop Chrome browser rather than "Electron/x.y.z".
-  // Fluxer's web app detects the Electron user agent and expects the
-  // official desktop preload bridge (update channel info, native APIs,
-  // etc). Since this shell doesn't inject any of that, the app was
-  // misreading the mismatch as a corrupted install. Spoofing a plain
-  // browser UA makes it treat this like any other browser tab instead.
   mainWindow.webContents.setUserAgent(
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36'
   );
 
   mainWindow.loadURL(serverUrl);
 
-  // Open any target="_blank" links (invite links, external URLs) in the
-  // system's default browser instead of inside the app window.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (!url.startsWith(serverUrl)) {
       shell.openExternal(url);
@@ -121,10 +117,6 @@ function createMainWindow(serverUrl) {
     return { action: 'allow' };
   });
 
-  // Electron has no built-in context menu, so we build one that matches
-  // Chromium's native text-field menu: spelling suggestions, Add to
-  // Dictionary, Undo/Redo, Cut/Copy/Paste/Select All, and a Spellcheck
-  // on/off toggle.
   mainWindow.webContents.on('context-menu', (event, params) => {
     const menuItems = [];
 
@@ -181,8 +173,6 @@ function createMainWindow(serverUrl) {
     }
   });
 
-  // Backup DevTools toggle (F12 / Ctrl+Shift+I) in case the default
-  // shortcut doesn't fire, plus Ctrl+Shift+S to switch servers later.
   mainWindow.webContents.on('before-input-event', (event, input) => {
     const isDevToolsCombo =
       input.key === 'F12' ||

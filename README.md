@@ -41,6 +41,21 @@ $env:FLUXER_URL="https://your-server.example"; npm start
 FLUXER_URL=https://your-server.example npm start
 ```
 
+## Custom icon
+
+Drop your own icon files into a `build/` folder in the project root:
+
+```
+build/icon.ico   (Windows, multi-resolution, ideally 16/32/48/256px)
+build/icon.png   (Linux, ideally 512x512 or 1024x1024)
+```
+
+If you only have a single PNG or JPG, a free converter like
+[icoconvert.com](https://icoconvert.com) can generate the `.ico` for
+you. Both the running app window and the packaged installer will pick
+these up automatically; if the files aren't present, it falls back to
+the default Electron icon.
+
 ## Building an installer
 
 This is also how you'd package it up to share with friends who want to
